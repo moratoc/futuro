@@ -1,0 +1,26 @@
+# Segredos — nunca no git
+.env
+*.env.local
+
+# Binários Go
+apps/api/bin/
+apps/api/coverage.out
+
+# Node
+node_modules/
+apps/dashboard/.next/
+apps/dashboard/out/
+apps/mobile/.expo/
+apps/mobile/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker volumes locais
+postgres_data/
