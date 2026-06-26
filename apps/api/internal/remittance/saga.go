@@ -9,12 +9,14 @@ import (
 	"github.com/futuro-remit/futuro/internal/connectors"
 	"github.com/futuro-remit/futuro/internal/ledger"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Saga orquestra o ciclo de vida de uma remessa.
 // Cada método é idempotente: dado o mesmo estado inicial, produz o mesmo resultado.
 type Saga struct {
 	repo       Repository
+	db         *pgxpool.Pool
 	ledger     ledger.Service
 	collection connectors.CollectionConnector
 	payout     connectors.PayoutConnector
@@ -24,6 +26,7 @@ type Saga struct {
 
 func NewSaga(
 	repo Repository,
+	db *pgxpool.Pool,
 	ledgerSvc ledger.Service,
 	collection connectors.CollectionConnector,
 	payout connectors.PayoutConnector,
@@ -32,6 +35,7 @@ func NewSaga(
 ) *Saga {
 	return &Saga{
 		repo:       repo,
+		db:         db,
 		ledger:     ledgerSvc,
 		collection: collection,
 		payout:     payout,
@@ -85,6 +89,10 @@ func (s *Saga) Create(ctx context.Context, req CreateRequest) (*CreateResult, er
 		_ = s.repo.SetError(ctx, r.ID, "fx_quote_failed")
 		_ = s.repo.UpdateState(ctx, r.ID, StateInitiated, StateFailed, "saga", map[string]any{"error": err.Error()})
 		return nil, fmt.Errorf("falha ao obter cotação: %w", err)
+	}
+
+	if err := SaveQuote(ctx, s.db, quote); err != nil {
+		return nil, fmt.Errorf("falha ao persistir cotação: %w", err)
 	}
 
 	if err := s.repo.SetQuote(ctx, r.ID, quote.ID); err != nil {
@@ -384,9 +392,7 @@ func (s *Saga) getQuoteForRemittance(ctx context.Context, r *Remittance) (*conne
 	if r.QuoteID == nil {
 		return nil, fmt.Errorf("remessa %s não tem cotação associada", r.ID)
 	}
-	// No MVP a cotação está guardada na BD; reutilizamos os valores registados.
-	// Por simplicidade, recalculamos com o FX mock (taxa fixa) — em produção lemos da tabela quote.
-	return nil, fmt.Errorf("getQuoteForRemittance: requer leitura da tabela quote (implementar em postgres.go)")
+	return GetQuoteByID(ctx, s.db, *r.QuoteID)
 }
 
 func boolToStatus(ok bool) string {

@@ -1,0 +1,475 @@
+openapi: "3.1.0"
+info:
+  title: FUTURO API
+  version: "0.1.0"
+  description: |
+    API de orquestração de remessas Portugal → Angola.
+    Autenticação B2B via header `X-Api-Key`.
+
+servers:
+  - url: http://localhost:8080/v1
+    description: Desenvolvimento local
+
+security:
+  - ApiKey: []
+
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+    KYCDecision:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected, review]
+        reason:
+          type: string
+        ref:
+          type: string
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        email:
+          type: string
+        kyc_status:
+          type: string
+          enum: [pending, approved, rejected, review]
+        kyc_decision:
+          $ref: "#/components/schemas/KYCDecision"
+        wallet_code:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Beneficiary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        lookup_key_type:
+          type: string
+          enum: [phone, iban, account_number]
+        lookup_key:
+          type: string
+        sponsor_account_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Quote:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        from_currency:
+          type: string
+          example: EUR
+        to_currency:
+          type: string
+          example: AOA
+        rate:
+          type: string
+          example: "920.00000000"
+        fee_minor:
+          type: integer
+          description: Taxa em unidades menores da moeda de origem
+        fee_currency:
+          type: string
+        amount_in_minor:
+          type: integer
+        amount_out_minor:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+
+    RemittanceState:
+      type: string
+      enum:
+        - initiated
+        - quoted
+        - collected
+        - compliance_check
+        - paid
+        - reconciled
+        - failed
+        - compensated
+
+    Remittance:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        beneficiary_id:
+          type: string
+          format: uuid
+        state:
+          $ref: "#/components/schemas/RemittanceState"
+        quote:
+          $ref: "#/components/schemas/Quote"
+        error_code:
+          type: string
+        state_updated_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+paths:
+  /customers:
+    post:
+      summary: Criar cliente com KYC
+      description: |
+        Cria o cliente, submete os documentos KYC e abre a carteira no ledger
+        se o KYC for aprovado. Operação não idempotente — email único por cliente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - full_name
+                - date_of_birth
+                - nationality
+                - document_type
+                - document_number
+                - document_expiry
+                - address_line
+                - postal_code
+                - city
+                - country
+              properties:
+                full_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                date_of_birth:
+                  type: string
+                  format: date
+                nationality:
+                  type: string
+                  description: ISO 3166-1 alpha-2
+                document_type:
+                  type: string
+                  enum: [passport, national_id, residence_permit]
+                document_number:
+                  type: string
+                document_expiry:
+                  type: string
+                  format: date
+                address_line:
+                  type: string
+                postal_code:
+                  type: string
+                city:
+                  type: string
+                country:
+                  type: string
+                  description: ISO 3166-1 alpha-2
+                selfie_ref:
+                  type: string
+      responses:
+        "201":
+          description: Cliente criado e KYC processado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "409":
+          description: Email já registado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /customers/{id}:
+    get:
+      summary: Obter cliente
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /customers/{id}/beneficiaries:
+    post:
+      summary: Adicionar beneficiário
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, lookup_key_type, lookup_key]
+              properties:
+                name:
+                  type: string
+                lookup_key_type:
+                  type: string
+                  enum: [phone, iban, account_number]
+                lookup_key:
+                  type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Beneficiary"
+
+    get:
+      summary: Listar beneficiários do cliente
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Beneficiary"
+
+  /remittances:
+    post:
+      summary: Criar remessa e obter cotação
+      description: |
+        Cria a remessa no estado `initiated`, obtém cotação FX e avança para `quoted`.
+        Idempotente via header `Idempotency-Key`: reenviar a mesma chave devolve
+        a remessa original sem criar duplicado.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id, beneficiary_id, amount_minor, currency]
+              properties:
+                customer_id:
+                  type: string
+                  format: uuid
+                beneficiary_id:
+                  type: string
+                  format: uuid
+                amount_minor:
+                  type: integer
+                  description: Valor em cêntimos (ex: 10000 = 100,00 EUR)
+                currency:
+                  type: string
+                  example: EUR
+      responses:
+        "201":
+          description: Remessa criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remittance"
+        "200":
+          description: Remessa já existia (idempotência)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remittance"
+        "403":
+          description: KYC não aprovado
+
+  /remittances/{id}:
+    get:
+      summary: Consultar estado da remessa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remittance"
+
+  /remittances/{id}/collect:
+    post:
+      summary: Confirmar recolha de fundos
+      description: Avança de `quoted` → `collected`. Regista lançamentos no ledger.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_ref:
+                  type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remittance"
+
+  /remittances/{id}/compliance:
+    post:
+      summary: Executar verificação de conformidade AML
+      description: Avança de `collected` → `compliance_check`. Screening AML + Travel Rule.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sender_name, sender_country, receiver_name, receiver_country]
+              properties:
+                sender_name:
+                  type: string
+                sender_country:
+                  type: string
+                receiver_name:
+                  type: string
+                receiver_country:
+                  type: string
+                purpose:
+                  type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remittance"
+        "403":
+          description: Conformidade rejeitada (AML)
+
+  /remittances/{id}/pay:
+    post:
+      summary: Executar pagamento ao beneficiário
+      description: Avança de `compliance_check` → `paid`. Regista lançamentos finais no ledger.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [beneficiary_name, lookup_key_type, lookup_key]
+              properties:
+                beneficiary_name:
+                  type: string
+                lookup_key_type:
+                  type: string
+                lookup_key:
+                  type: string
+                sponsor_account_id:
+                  type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remittance"
+
+  /remittances/{id}/compensate:
+    post:
+      summary: Compensar remessa falhada
+      description: Reverte lançamentos e marca como `compensated`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remittance"

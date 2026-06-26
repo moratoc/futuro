@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"embed"
 	"fmt"
 	"log"
 	"net/http"
@@ -11,20 +10,18 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	chimiddleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	futuroapi "github.com/futuro-remit/futuro/internal/api"
 	"github.com/futuro-remit/futuro/internal/connectors/mock"
+	"github.com/futuro-remit/futuro/internal/customer"
 	"github.com/futuro-remit/futuro/internal/ledger"
 	"github.com/futuro-remit/futuro/internal/platform/config"
 	"github.com/futuro-remit/futuro/internal/platform/db"
 	"github.com/futuro-remit/futuro/internal/platform/telemetry"
 	"github.com/futuro-remit/futuro/internal/remittance"
 )
-
-//go:embed ../../migrations/*.sql
-var migrationsFS embed.FS
 
 func main() {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -47,23 +44,20 @@ func main() {
 	}
 	defer pool.Close()
 
-	// Executa migrations automaticamente no arranque
-	goose.SetBaseFS(migrationsFS)
+	// Executa migrations no arranque usando a stdlib connection para goose
+	sqlDB := stdlib.OpenDBFromPool(pool)
+	goose.SetBaseFS(nil) // usa sistema de ficheiros real
 	if err := goose.SetDialect("postgres"); err != nil {
 		log.Fatalf("goose dialect: %v", err)
 	}
-	sqlDB, err := pool.Acquire(ctx)
-	if err != nil {
-		log.Fatalf("falha ao adquirir ligação para migrations: %v", err)
-	}
-	if err := goose.Up(sqlDB.Conn(), "migrations"); err != nil {
+	if err := goose.Up(sqlDB, "migrations"); err != nil {
 		log.Fatalf("falha nas migrations: %v", err)
 	}
-	sqlDB.Release()
 
-	// Composição de dependências
+	// --- Composição de dependências ---
+
 	ledgerSvc := ledger.NewPostgresService(pool)
-	remittanceRepo := remittance.NewPostgresRepository(pool)
+	customerSvc := customer.NewPostgresService(pool)
 
 	collectionMock := &mock.CollectionMock{}
 	payoutMock := &mock.PayoutMock{}
@@ -71,29 +65,21 @@ func main() {
 	kycMock := &mock.KYCMock{}
 	amlMock := &mock.AMLMock{BlockedNames: cfg.AMLBlockedNames}
 
-	saga := remittance.NewSaga(remittanceRepo, ledgerSvc, collectionMock, payoutMock, fxMock, amlMock)
-	_ = kycMock // usado nos handlers de customer
-	_ = saga
+	kycService := customer.NewKYCService(customerSvc, ledgerSvc, kycMock)
 
-	// Router
-	r := chi.NewRouter()
-	r.Use(chimiddleware.RequestID)
-	r.Use(chimiddleware.RealIP)
-	r.Use(chimiddleware.Logger)
-	r.Use(chimiddleware.Recoverer)
-	r.Use(chimiddleware.Timeout(30 * time.Second))
+	remittanceRepo := remittance.NewPostgresRepository(pool)
+	saga := remittance.NewSaga(remittanceRepo, pool, ledgerSvc, collectionMock, payoutMock, fxMock, amlMock)
 
-	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprintln(w, `{"status":"ok"}`)
-	})
+	// --- Handlers ---
 
-	// TODO Marco 1: registar handlers de customer, remittance, beneficiary
-	// r.Mount("/v1", apiHandler)
+	customerHandler := futuroapi.NewCustomerHandler(kycService, customerSvc)
+	remittanceHandler := futuroapi.NewRemittanceHandler(saga, remittanceRepo, customerSvc)
+
+	router := futuroapi.NewRouter(cfg.APIKey, customerHandler, remittanceHandler)
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.ServerPort),
-		Handler:      r,
+		Handler:      router,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,

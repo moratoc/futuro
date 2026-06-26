@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -22,9 +22,9 @@ func Init(ctx context.Context) (shutdown func(context.Context) error, err error)
 	}
 
 	res := resource.NewWithAttributes(
-		semconv.SchemaURL,
-		semconv.ServiceName(serviceName),
-		semconv.ServiceVersion("0.1.0"),
+		"https://opentelemetry.io/schemas/1.26.0",
+		attribute.String("service.name", serviceName),
+		attribute.String("service.version", "0.1.0"),
 	)
 
 	tp := sdktrace.NewTracerProvider(

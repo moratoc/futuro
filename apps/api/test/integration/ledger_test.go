@@ -2,26 +2,15 @@ package integration_test
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/futuro-remit/futuro/internal/ledger"
-	"github.com/futuro-remit/futuro/internal/platform/db"
 	"github.com/google/uuid"
 )
 
 func newTestLedger(t *testing.T) ledger.Service {
 	t.Helper()
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		t.Skip("DATABASE_URL não definida — a saltar testes de integração")
-	}
-	pool, err := db.NewPool(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("pool: %v", err)
-	}
-	t.Cleanup(pool.Close)
-	return ledger.NewPostgresService(pool)
+	return ledger.NewPostgresService(testPool(t))
 }
 
 // TestLedgerInvariant_SumZero verifica que todos os lançamentos somam zero por moeda.
