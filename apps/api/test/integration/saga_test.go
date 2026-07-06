@@ -7,6 +7,8 @@ import (
 	"github.com/futuro-remit/futuro/internal/connectors/mock"
 	"github.com/futuro-remit/futuro/internal/customer"
 	"github.com/futuro-remit/futuro/internal/ledger"
+	"github.com/futuro-remit/futuro/internal/platform/limits"
+	"github.com/futuro-remit/futuro/internal/platform/outbox"
 	"github.com/futuro-remit/futuro/internal/remittance"
 	"github.com/google/uuid"
 )
@@ -26,9 +28,12 @@ func newTestDeps(t *testing.T) (
 	kycMock := &mock.KYCMock{}
 	kycService := customer.NewKYCService(customerSvc, ledgerSvc, kycMock)
 
+	limitsChecker := limits.NewChecker(pool)
+	outboxStore := outbox.NewStore(pool)
+
 	repo := remittance.NewPostgresRepository(pool)
 	saga := remittance.NewSaga(
-		repo, pool, ledgerSvc,
+		repo, pool, ledgerSvc, limitsChecker, outboxStore,
 		&mock.CollectionMock{},
 		&mock.PayoutMock{},
 		&mock.FxMock{},

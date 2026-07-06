@@ -7,12 +7,14 @@ import (
 )
 
 type Config struct {
-	DatabaseURL    string
-	ServerPort     int
-	APIKey         string
-	LogLevel       string
-	OTLPEndpoint   string
+	DatabaseURL     string
+	ServerPort      int
+	APIKey          string
+	LogLevel        string
+	OTLPEndpoint    string
 	AMLBlockedNames []string
+	WebhookEndpoint string
+	WebhookSecret   string
 }
 
 func Load() (*Config, error) {
@@ -37,6 +39,8 @@ func Load() (*Config, error) {
 		APIKey:       apiKey,
 		LogLevel:     getEnv("LOG_LEVEL", "info"),
 		OTLPEndpoint: getEnv("OTLP_ENDPOINT", ""),
+		WebhookEndpoint: getEnv("WEBHOOK_ENDPOINT", ""),
+		WebhookSecret:   getEnv("WEBHOOK_SECRET", ""),
 		AMLBlockedNames: []string{
 			// Lista seed de nomes bloqueados para o stub AML
 			"JOHN SANCTIONS DOE",

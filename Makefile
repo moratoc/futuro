@@ -42,3 +42,11 @@ migrate:
 # Health check da API
 health:
 	curl -s http://localhost:8080/health | jq .
+
+# Inicia apenas o dashboard em modo dev
+dashboard:
+	cd apps/dashboard && npm run dev
+
+# Instala dependências do dashboard
+dashboard-install:
+	cd apps/dashboard && npm install

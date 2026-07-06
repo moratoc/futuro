@@ -24,6 +24,8 @@ services:
       SERVER_PORT: 8080
       API_KEY: dev-api-key-change-in-production
       LOG_LEVEL: debug
+      WEBHOOK_ENDPOINT: ""
+      WEBHOOK_SECRET: ""
     ports:
       - "8080:8080"
     depends_on:
@@ -34,5 +36,21 @@ services:
         - action: rebuild
           path: ./apps/api
 
+  dashboard:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./apps/dashboard:/app
+      - dashboard_modules:/app/node_modules
+    command: sh -c "npm install && npm run dev"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_API_KEY: dev-api-key-change-in-production
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
 volumes:
   postgres_data:
+  dashboard_modules:

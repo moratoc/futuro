@@ -1,9 +1,19 @@
+import { RemittanceTable } from "@/components/RemittanceTable";
+
 export default function Home() {
   return (
     <main className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">FUTURO — Dashboard</h1>
-        <p className="text-gray-500 mb-8">Plataforma de remessas Portugal → Angola</p>
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">FUTURO — Dashboard</h1>
+            <p className="text-sm text-gray-500 mt-1">Plataforma de remessas Portugal → Angola</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs text-green-700 bg-green-50 px-3 py-1.5 rounded-full">
+            <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
+            API online
+          </span>
+        </div>
 
         <div className="grid grid-cols-3 gap-4 mb-8">
           {[
@@ -12,18 +22,20 @@ export default function Home() {
             { label: "Taxa de sucesso", value: "—" },
           ].map((stat) => (
             <div key={stat.label} className="bg-white rounded-lg border border-gray-200 p-4">
-              <p className="text-sm text-gray-500">{stat.label}</p>
+              <p className="text-xs text-gray-500 uppercase tracking-wide">{stat.label}</p>
               <p className="text-2xl font-semibold text-gray-900 mt-1">{stat.value}</p>
             </div>
           ))}
         </div>
 
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="font-semibold text-gray-900 mb-4">Remessas recentes</h2>
-          <p className="text-sm text-gray-400">
-            A aguardar ligação à API (Marco 1). Dados mock disponíveis após{" "}
-            <code className="bg-gray-100 px-1 rounded">make dev</code>.
-          </p>
+        <div className="bg-white rounded-lg border border-gray-200">
+          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h2 className="font-semibold text-gray-900">Remessas recentes</h2>
+            <span className="text-xs text-gray-400">Atualização automática a cada 5 s</span>
+          </div>
+          <div className="p-6">
+            <RemittanceTable />
+          </div>
         </div>
       </div>
     </main>

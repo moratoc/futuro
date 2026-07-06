@@ -8,6 +8,8 @@ import (
 
 	"github.com/futuro-remit/futuro/internal/connectors"
 	"github.com/futuro-remit/futuro/internal/ledger"
+	"github.com/futuro-remit/futuro/internal/platform/limits"
+	"github.com/futuro-remit/futuro/internal/platform/outbox"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -18,6 +20,8 @@ type Saga struct {
 	repo       Repository
 	db         *pgxpool.Pool
 	ledger     ledger.Service
+	limits     *limits.Checker
+	outbox     *outbox.Store
 	collection connectors.CollectionConnector
 	payout     connectors.PayoutConnector
 	fx         connectors.FxConnector
@@ -28,6 +32,8 @@ func NewSaga(
 	repo Repository,
 	db *pgxpool.Pool,
 	ledgerSvc ledger.Service,
+	limitsChecker *limits.Checker,
+	outboxStore *outbox.Store,
 	collection connectors.CollectionConnector,
 	payout connectors.PayoutConnector,
 	fx connectors.FxConnector,
@@ -37,6 +43,8 @@ func NewSaga(
 		repo:       repo,
 		db:         db,
 		ledger:     ledgerSvc,
+		limits:     limitsChecker,
+		outbox:     outboxStore,
 		collection: collection,
 		payout:     payout,
 		fx:         fx,
@@ -63,6 +71,11 @@ func (s *Saga) Create(ctx context.Context, req CreateRequest) (*CreateResult, er
 	existing, err := s.repo.GetByIdempotencyKey(ctx, req.IdempotencyKey)
 	if err == nil {
 		return &CreateResult{Remittance: existing}, nil
+	}
+
+	// Verifica limites antes de criar
+	if err := s.limits.Check(ctx, req.CustomerID, req.AmountMinor, req.Currency); err != nil {
+		return nil, err
 	}
 
 	r := &Remittance{
@@ -104,6 +117,14 @@ func (s *Saga) Create(ctx context.Context, req CreateRequest) (*CreateResult, er
 	}
 	r.State = StateQuoted
 	r.QuoteID = &quote.ID
+
+	_ = s.outbox.PublishDirect(ctx, r.ID, "remittance.quoted", map[string]any{
+		"remittance_id":    r.ID,
+		"customer_id":      r.CustomerID,
+		"amount_in_minor":  quote.AmountInMinor,
+		"amount_out_minor": quote.AmountOutMinor,
+		"rate":             quote.Rate,
+	})
 
 	return &CreateResult{Remittance: r, Quote: &quote}, nil
 }
@@ -338,10 +359,23 @@ func (s *Saga) Pay(ctx context.Context, req PayRequest) error {
 		return fmt.Errorf("falha nos lançamentos de pagamento: %w", err)
 	}
 
-	return s.repo.UpdateState(ctx, r.ID, StateComplianceCheck, StatePaid, "saga", map[string]any{
+	if err := s.repo.UpdateState(ctx, r.ID, StateComplianceCheck, StatePaid, "saga", map[string]any{
 		"external_ref":       result.ExternalRef,
 		"sponsor_account_id": result.Metadata["sponsor_account_id"],
+	}); err != nil {
+		return err
+	}
+
+	_ = s.outbox.PublishDirect(ctx, r.ID, "remittance.paid", map[string]any{
+		"remittance_id":      r.ID,
+		"customer_id":        r.CustomerID,
+		"beneficiary_id":     r.BeneficiaryID,
+		"external_ref":       result.ExternalRef,
+		"sponsor_account_id": result.Metadata["sponsor_account_id"],
+		"amount_out_minor":   quote.AmountOutMinor,
+		"currency":           quote.ToCurrency,
 	})
+	return nil
 }
 
 // Compensate reverte lançamentos e marca a remessa como compensada.
@@ -383,7 +417,15 @@ func (s *Saga) Compensate(ctx context.Context, remittanceID uuid.UUID) error {
 		}
 	}
 
-	return s.repo.UpdateState(ctx, r.ID, StateFailed, StateCompensated, "saga", nil)
+	if err := s.repo.UpdateState(ctx, r.ID, StateFailed, StateCompensated, "saga", nil); err != nil {
+		return err
+	}
+
+	_ = s.outbox.PublishDirect(ctx, r.ID, "remittance.compensated", map[string]any{
+		"remittance_id": r.ID,
+		"customer_id":   r.CustomerID,
+	})
+	return nil
 }
 
 // --- helpers ---

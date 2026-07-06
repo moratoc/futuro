@@ -19,6 +19,8 @@ import (
 	"github.com/futuro-remit/futuro/internal/ledger"
 	"github.com/futuro-remit/futuro/internal/platform/config"
 	"github.com/futuro-remit/futuro/internal/platform/db"
+	"github.com/futuro-remit/futuro/internal/platform/limits"
+	"github.com/futuro-remit/futuro/internal/platform/outbox"
 	"github.com/futuro-remit/futuro/internal/platform/telemetry"
 	"github.com/futuro-remit/futuro/internal/remittance"
 )
@@ -67,8 +69,17 @@ func main() {
 
 	kycService := customer.NewKYCService(customerSvc, ledgerSvc, kycMock)
 
+	limitsChecker := limits.NewChecker(pool)
+	outboxStore := outbox.NewStore(pool)
+
+	webhookEndpoint := cfg.WebhookEndpoint
+	webhookDispatcher := outbox.NewWebhookDispatcher(webhookEndpoint, cfg.WebhookSecret)
+	outboxWorker := outbox.NewWorker(outboxStore, webhookDispatcher.Dispatch, 5*time.Second, 50)
+	go outboxWorker.Run(ctx)
+
 	remittanceRepo := remittance.NewPostgresRepository(pool)
-	saga := remittance.NewSaga(remittanceRepo, pool, ledgerSvc, collectionMock, payoutMock, fxMock, amlMock)
+	saga := remittance.NewSaga(remittanceRepo, pool, ledgerSvc, limitsChecker, outboxStore,
+		collectionMock, payoutMock, fxMock, amlMock)
 
 	// --- Handlers ---
 
