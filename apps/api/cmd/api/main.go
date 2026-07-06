@@ -22,6 +22,7 @@ import (
 	"github.com/futuro-remit/futuro/internal/platform/limits"
 	"github.com/futuro-remit/futuro/internal/platform/outbox"
 	"github.com/futuro-remit/futuro/internal/platform/telemetry"
+	"github.com/futuro-remit/futuro/internal/reconciliation"
 	"github.com/futuro-remit/futuro/internal/remittance"
 )
 
@@ -83,10 +84,13 @@ func main() {
 
 	// --- Handlers ---
 
-	customerHandler := futuroapi.NewCustomerHandler(kycService, customerSvc)
-	remittanceHandler := futuroapi.NewRemittanceHandler(saga, remittanceRepo, customerSvc)
+	reconService := reconciliation.NewService(pool)
 
-	router := futuroapi.NewRouter(cfg.APIKey, customerHandler, remittanceHandler)
+	customerHandler := futuroapi.NewCustomerHandler(kycService, customerSvc)
+	remittanceHandler := futuroapi.NewRemittanceHandler(saga, remittanceRepo, customerSvc, pool)
+	adminHandler := futuroapi.NewAdminHandler(remittanceRepo, reconService)
+
+	router := futuroapi.NewRouter(cfg.APIKey, customerHandler, remittanceHandler, adminHandler)
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.ServerPort),

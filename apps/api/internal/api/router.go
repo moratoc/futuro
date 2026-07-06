@@ -15,6 +15,7 @@ func NewRouter(
 	apiKey string,
 	customers *CustomerHandler,
 	remittances *RemittanceHandler,
+	admin *AdminHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -36,6 +37,7 @@ func NewRouter(
 
 		r.Mount("/customers", customers.Routes())
 		r.Mount("/remittances", remittances.Routes())
+		r.Mount("/admin", admin.Routes())
 	})
 
 	// OpenAPI spec servida estaticamente

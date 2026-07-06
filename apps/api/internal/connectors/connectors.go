@@ -67,15 +67,15 @@ type QuoteRequest struct {
 }
 
 type Quote struct {
-	ID             uuid.UUID
-	FromCurrency   string
-	ToCurrency     string
-	Rate           string // NUMERIC como string para preservar precisão
-	FeeMinor       int64
-	FeeCurrency    string
-	AmountInMinor  int64
-	AmountOutMinor int64
-	ExpiresAt      time.Time
+	ID             uuid.UUID `json:"id"`
+	FromCurrency   string    `json:"from_currency"`
+	ToCurrency     string    `json:"to_currency"`
+	Rate           string    `json:"rate"` // NUMERIC como string para preservar precisão
+	FeeMinor       int64     `json:"fee_minor"`
+	FeeCurrency    string    `json:"fee_currency"`
+	AmountInMinor  int64     `json:"amount_in_minor"`
+	AmountOutMinor int64     `json:"amount_out_minor"`
+	ExpiresAt      time.Time `json:"expires_at"`
 }
 
 type FxConnector interface {
@@ -100,9 +100,9 @@ type KYCRequest struct {
 }
 
 type KYCDecision struct {
-	Status  string // "approved", "rejected", "review"
-	Reason  string
-	Ref     string
+	Status string `json:"status"` // "approved", "rejected", "review"
+	Reason string `json:"reason,omitempty"`
+	Ref    string `json:"ref,omitempty"`
 }
 
 type KYCConnector interface {

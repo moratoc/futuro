@@ -293,6 +293,34 @@ paths:
                       $ref: "#/components/schemas/Beneficiary"
 
   /remittances:
+    get:
+      summary: Listar remessas (paginado)
+      parameters:
+        - name: state
+          in: query
+          schema:
+            $ref: "#/components/schemas/RemittanceState"
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Remittance"
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+
     post:
       summary: Criar remessa e obter cotação
       description: |
@@ -473,3 +501,64 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Remittance"
+
+  /admin/reconciliation:
+    get:
+      summary: Relatório de reconciliação interna
+      description: |
+        Posição de todas as contas derivada do ledger + violações da invariante
+        soma-zero por transacção e moeda. `healthy=true` significa zero violações.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  generated_at: { type: string, format: date-time }
+                  healthy: { type: boolean }
+                  positions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        account_code: { type: string }
+                        account_type: { type: string }
+                        currency: { type: string }
+                        balance_minor: { type: integer }
+                        entry_count: { type: integer }
+                  violations:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ledger_transaction_id: { type: string }
+                        currency: { type: string }
+                        imbalance_minor: { type: integer }
+
+  /admin/remittances/{id}/events:
+    get:
+      summary: Histórico de transições de uma remessa (auditoria)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        from_state: { type: string }
+                        to_state: { type: string }
+                        actor: { type: string }
+                        metadata: { type: object }
+                        created_at: { type: string, format: date-time }

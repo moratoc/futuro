@@ -9,10 +9,15 @@ export default function Home() {
             <h1 className="text-2xl font-bold text-gray-900">FUTURO — Dashboard</h1>
             <p className="text-sm text-gray-500 mt-1">Plataforma de remessas Portugal → Angola</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs text-green-700 bg-green-50 px-3 py-1.5 rounded-full">
-            <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
-            API online
-          </span>
+          <div className="flex items-center gap-3">
+            <a href="/reconciliation" className="text-sm text-blue-600 hover:underline">
+              Reconciliação
+            </a>
+            <span className="inline-flex items-center gap-1.5 text-xs text-green-700 bg-green-50 px-3 py-1.5 rounded-full">
+              <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
+              API online
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-4 mb-8">

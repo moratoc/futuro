@@ -24,16 +24,16 @@ const (
 )
 
 type Customer struct {
-	ID            uuid.UUID
-	FullName      string
-	Email         string
-	Phone         string
-	DateOfBirth   string // YYYY-MM-DD
-	Nationality   string // ISO 3166-1 alpha-2
-	KYCStatus     KYCStatus
-	KYCVerifiedAt *time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID            uuid.UUID  `json:"id"`
+	FullName      string     `json:"full_name"`
+	Email         string     `json:"email"`
+	Phone         string     `json:"phone,omitempty"`
+	DateOfBirth   string     `json:"date_of_birth"` // YYYY-MM-DD
+	Nationality   string     `json:"nationality"`   // ISO 3166-1 alpha-2
+	KYCStatus     KYCStatus  `json:"kyc_status"`
+	KYCVerifiedAt *time.Time `json:"kyc_verified_at,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 }
 
 type KYCDocument struct {
@@ -51,13 +51,13 @@ type KYCDocument struct {
 }
 
 type Beneficiary struct {
-	ID               uuid.UUID
-	CustomerID       uuid.UUID
-	Name             string
-	LookupKeyType    string // phone, iban, account_number
-	LookupKey        string
-	SponsorAccountID string
-	CreatedAt        time.Time
+	ID               uuid.UUID `json:"id"`
+	CustomerID       uuid.UUID `json:"customer_id"`
+	Name             string    `json:"name"`
+	LookupKeyType    string    `json:"lookup_key_type"` // phone, iban, account_number
+	LookupKey        string    `json:"lookup_key"`
+	SponsorAccountID string    `json:"sponsor_account_id,omitempty"`
+	CreatedAt        time.Time `json:"created_at"`
 }
 
 type CreateCustomerRequest struct {

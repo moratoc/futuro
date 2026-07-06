@@ -11,15 +11,13 @@ export function RemittanceTable() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Polling simples: atualiza a cada 5 s (Marco 2 — webhooks no Marco 3)
+    // Polling simples: atualiza a cada 5 s
     const load = async () => {
       try {
-        // A API não tem endpoint de listagem global ainda; usamos dados mock em dev
-        // TODO Marco 3: GET /v1/remittances com paginação
-        const res = await fetch("/api/remittances");
+        const res = await fetch("/api/remittances?limit=50");
         if (!res.ok) throw new Error("Falha ao carregar remessas");
-        const data = await res.json();
-        setRemittances(data);
+        const body = await res.json();
+        setRemittances(body.data ?? []);
       } catch (e) {
         setError((e as Error).message);
       } finally {

@@ -15,6 +15,8 @@ type Repository interface {
 	SetError(ctx context.Context, id uuid.UUID, errorCode string) error
 	RecordConnectorOperation(ctx context.Context, op *ConnectorOperation) error
 	ListByCustomer(ctx context.Context, customerID uuid.UUID, limit, offset int) ([]*Remittance, error)
+	List(ctx context.Context, stateFilter string, limit, offset int) ([]*Remittance, int, error)
+	ListEvents(ctx context.Context, remittanceID uuid.UUID) ([]*Event, error)
 }
 
 type ConnectorOperation struct {

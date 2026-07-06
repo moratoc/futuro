@@ -147,6 +147,81 @@ func (r *postgresRepo) ListByCustomer(ctx context.Context, customerID uuid.UUID,
 	return results, nil
 }
 
+// List devolve remessas paginadas, opcionalmente filtradas por estado.
+// Devolve também o total para paginação.
+func (r *postgresRepo) List(ctx context.Context, stateFilter string, limit, offset int) ([]*Remittance, int, error) {
+	where := ""
+	args := []any{limit, offset}
+	if stateFilter != "" {
+		where = "WHERE state = $3"
+		args = append(args, stateFilter)
+	}
+
+	rows, err := r.db.Query(ctx,
+		`SELECT id, idempotency_key, customer_id, beneficiary_id, quote_id, state, state_updated_at, COALESCE(error_code,''), created_at
+		 FROM remittance `+where+`
+		 ORDER BY created_at DESC LIMIT $1 OFFSET $2`,
+		args...,
+	)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var results []*Remittance
+	for rows.Next() {
+		var rem Remittance
+		var state string
+		if err := rows.Scan(&rem.ID, &rem.IdempotencyKey, &rem.CustomerID, &rem.BeneficiaryID,
+			&rem.QuoteID, &state, &rem.StateUpdatedAt, &rem.ErrorCode, &rem.CreatedAt); err != nil {
+			return nil, 0, err
+		}
+		rem.State = State(state)
+		results = append(results, &rem)
+	}
+
+	var total int
+	countQuery := `SELECT COUNT(*) FROM remittance`
+	if stateFilter != "" {
+		err = r.db.QueryRow(ctx, countQuery+" WHERE state = $1", stateFilter).Scan(&total)
+	} else {
+		err = r.db.QueryRow(ctx, countQuery).Scan(&total)
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return results, total, nil
+}
+
+// ListEvents devolve o histórico de transições de uma remessa (auditoria).
+func (r *postgresRepo) ListEvents(ctx context.Context, remittanceID uuid.UUID) ([]*Event, error) {
+	rows, err := r.db.Query(ctx,
+		`SELECT id, remittance_id, from_state, to_state, actor, COALESCE(metadata, '{}'), created_at
+		 FROM remittance_event WHERE remittance_id = $1 ORDER BY created_at`,
+		remittanceID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var events []*Event
+	for rows.Next() {
+		e := &Event{}
+		var from, to string
+		var meta []byte
+		if err := rows.Scan(&e.ID, &e.RemittanceID, &from, &to, &e.Actor, &meta, &e.CreatedAt); err != nil {
+			return nil, err
+		}
+		e.FromState = State(from)
+		e.ToState = State(to)
+		_ = json.Unmarshal(meta, &e.Metadata)
+		events = append(events, e)
+	}
+	return events, nil
+}
+
 // SaveQuote persiste a cotação obtida do FX connector.
 func SaveQuote(ctx context.Context, db *pgxpool.Pool, q connectors.Quote) error {
 	_, err := db.Exec(ctx,

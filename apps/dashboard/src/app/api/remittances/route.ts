@@ -1,23 +1,29 @@
 import { NextResponse } from "next/server";
 
-// Proxy para a API Go — devolve dados mock até o endpoint GET /v1/remittances
-// ser implementado no Marco 3. Formato idêntico ao que a API real irá devolver.
-export async function GET() {
+// Proxy para GET /v1/remittances da API Go — evita expor a API key no browser.
+export async function GET(request: Request) {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
   const apiKey = process.env.NEXT_PUBLIC_API_KEY ?? "dev-api-key-change-in-production";
 
-  // Verifica se a API está acessível
-  try {
-    const health = await fetch(`${apiUrl}/health`, { signal: AbortSignal.timeout(2000) });
-    if (!health.ok) throw new Error("API indisponível");
-  } catch {
-    return NextResponse.json([], { status: 200 });
+  const { searchParams } = new URL(request.url);
+  const qs = new URLSearchParams();
+  for (const key of ["state", "limit", "offset"]) {
+    const v = searchParams.get(key);
+    if (v) qs.set(key, v);
   }
 
-  // TODO Marco 3: GET /v1/remittances — por agora devolve lista vazia
-  // quando a API real tiver o endpoint, substituir por:
-  // const res = await fetch(`${apiUrl}/v1/remittances`, { headers: { "X-Api-Key": apiKey } });
-  // return NextResponse.json(await res.json());
-  void apiKey;
-  return NextResponse.json([]);
+  try {
+    const res = await fetch(`${apiUrl}/v1/remittances?${qs}`, {
+      headers: { "X-Api-Key": apiKey },
+      signal: AbortSignal.timeout(5000),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return NextResponse.json({ data: [], total: 0 }, { status: 200 });
+    }
+    const body = await res.json();
+    return NextResponse.json(body);
+  } catch {
+    return NextResponse.json({ data: [], total: 0 }, { status: 200 });
+  }
 }

@@ -46,23 +46,23 @@ func (s State) CanTransitionTo(next State) bool {
 }
 
 type Remittance struct {
-	ID             uuid.UUID
-	IdempotencyKey string
-	CustomerID     uuid.UUID
-	BeneficiaryID  uuid.UUID
-	QuoteID        *uuid.UUID
-	State          State
-	StateUpdatedAt time.Time
-	ErrorCode      string
-	CreatedAt      time.Time
+	ID             uuid.UUID  `json:"id"`
+	IdempotencyKey string     `json:"-"`
+	CustomerID     uuid.UUID  `json:"customer_id"`
+	BeneficiaryID  uuid.UUID  `json:"beneficiary_id"`
+	QuoteID        *uuid.UUID `json:"quote_id,omitempty"`
+	State          State      `json:"state"`
+	StateUpdatedAt time.Time  `json:"state_updated_at"`
+	ErrorCode      string     `json:"error_code,omitempty"`
+	CreatedAt      time.Time  `json:"created_at"`
 }
 
 type Event struct {
-	ID           uuid.UUID
-	RemittanceID uuid.UUID
-	FromState    State
-	ToState      State
-	Actor        string
-	Metadata     map[string]any
-	CreatedAt    time.Time
+	ID           uuid.UUID      `json:"id"`
+	RemittanceID uuid.UUID      `json:"remittance_id"`
+	FromState    State          `json:"from_state"`
+	ToState      State          `json:"to_state"`
+	Actor        string         `json:"actor"`
+	Metadata     map[string]any `json:"metadata,omitempty"`
+	CreatedAt    time.Time      `json:"created_at"`
 }

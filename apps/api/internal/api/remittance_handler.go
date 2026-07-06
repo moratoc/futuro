@@ -8,21 +8,24 @@ import (
 	"github.com/futuro-remit/futuro/internal/remittance"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type RemittanceHandler struct {
 	saga    *remittance.Saga
 	repo    remittance.Repository
 	custSvc customer.Service
+	db      *pgxpool.Pool
 }
 
-func NewRemittanceHandler(saga *remittance.Saga, repo remittance.Repository, custSvc customer.Service) *RemittanceHandler {
-	return &RemittanceHandler{saga: saga, repo: repo, custSvc: custSvc}
+func NewRemittanceHandler(saga *remittance.Saga, repo remittance.Repository, custSvc customer.Service, db *pgxpool.Pool) *RemittanceHandler {
+	return &RemittanceHandler{saga: saga, repo: repo, custSvc: custSvc, db: db}
 }
 
 func (h *RemittanceHandler) Routes() chi.Router {
 	r := chi.NewRouter()
 	r.Post("/", h.create)
+	r.Get("/", h.list)
 	r.Get("/{id}", h.get)
 	r.Post("/{id}/collect", h.collect)
 	r.Post("/{id}/compliance", h.compliance)
@@ -101,6 +104,27 @@ func (h *RemittanceHandler) create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// list devolve remessas paginadas, com filtro opcional ?state=paid.
+func (h *RemittanceHandler) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset := parsePagination(r)
+	stateFilter := r.URL.Query().Get("state")
+
+	items, total, err := h.repo.List(r.Context(), stateFilter, limit, offset)
+	if err != nil {
+		Error(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if items == nil {
+		items = []*remittance.Remittance{}
+	}
+	JSON(w, http.StatusOK, map[string]any{
+		"data":   items,
+		"total":  total,
+		"limit":  limit,
+		"offset": offset,
+	})
+}
+
 func (h *RemittanceHandler) get(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
@@ -112,7 +136,24 @@ func (h *RemittanceHandler) get(w http.ResponseWriter, r *http.Request) {
 		Error(w, http.StatusNotFound, "remessa não encontrada")
 		return
 	}
-	JSON(w, http.StatusOK, rem)
+
+	resp := map[string]any{
+		"id":               rem.ID,
+		"customer_id":      rem.CustomerID,
+		"beneficiary_id":   rem.BeneficiaryID,
+		"state":            rem.State,
+		"state_updated_at": rem.StateUpdatedAt,
+		"created_at":       rem.CreatedAt,
+	}
+	if rem.ErrorCode != "" {
+		resp["error_code"] = rem.ErrorCode
+	}
+	if rem.QuoteID != nil {
+		if quote, qErr := remittance.GetQuoteByID(r.Context(), h.db, *rem.QuoteID); qErr == nil {
+			resp["quote"] = quote
+		}
+	}
+	JSON(w, http.StatusOK, resp)
 }
 
 func (h *RemittanceHandler) collect(w http.ResponseWriter, r *http.Request) {
