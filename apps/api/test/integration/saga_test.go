@@ -273,7 +273,9 @@ func TestSaga_IdempotentCollect(t *testing.T) {
 
 	balanceAfter, _ := ledgerSvc.Balance(ctx, "asset:transit:eur")
 
-	if balanceAfter-balanceBefore != 20000 {
-		t.Errorf("dupla recolha detectada: diferença de saldo %d (esperava 20000)", balanceAfter-balanceBefore)
+	// A recolha credita transit uma única vez (convenção débito-positivo → -20000).
+	// Se o reenvio duplicasse, a diferença seria -40000.
+	if diff := balanceAfter - balanceBefore; diff != -20000 {
+		t.Errorf("dupla recolha detectada: diferença de saldo %d (esperava -20000)", diff)
 	}
 }
