@@ -36,7 +36,12 @@
       "Bash(curl -s -X POST http://localhost:8080/v1/remittances/131d031f-f067-41df-bdf9-7873b7a56f6f/collect -H 'X-Api-Key: dev-key' -H 'Content-Type: application/json' -d '{\"customer_ref\":\"REF-001\"}')",
       "Bash(/usr/bin/python3 -c \"import sys,json;print\\('pay →',json.load\\(sys.stdin\\)['state']\\)\")",
       "Bash(curl -s http://localhost:8080/v1/admin/reconciliation -H \"X-Api-Key: dev-key\")",
-      "Bash(/usr/bin/python3 -c ' *)"
+      "Bash(/usr/bin/python3 -c ' *)",
+      "Bash(curl -fsSL -o /tmp/node.tar.gz https://nodejs.org/dist/v20.18.1/node-v20.18.1-darwin-arm64.tar.gz)",
+      "Bash(tar -C ~/sdk -xzf /tmp/node.tar.gz)",
+      "Bash(mv ~/sdk/node-v20.18.1-darwin-arm64 ~/sdk/node)",
+      "Bash(~/sdk/node/bin/node --version)",
+      "Bash(~/sdk/node/bin/npm --version)"
     ]
   }
 }

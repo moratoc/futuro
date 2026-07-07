@@ -17,8 +17,9 @@ async function getRemittance(id: string): Promise<Remittance | null> {
   }
 }
 
-export default async function RemittancePage({ params }: { params: { id: string } }) {
-  const rem = await getRemittance(params.id);
+export default async function RemittancePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const rem = await getRemittance(id);
   if (!rem) notFound();
 
   const fields = [
