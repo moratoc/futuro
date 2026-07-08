@@ -88,7 +88,7 @@ func (m *FxMock) GetQuote(_ context.Context, req connectors.QuoteRequest) (conne
 
 	// Taxa: 920.00 AOA por 1 EUR (valores em unidades menores: cêntimos e kwanza menor)
 	// 1 EUR = 100 cêntimos; 1 AOA = 100 kwanza menor (convenção adoptada)
-	const rateScaled = 92000 // 920.00 com 2 casas decimais de precisão
+	const rateScaled = 92000               // 920.00 com 2 casas decimais de precisão
 	feeMinor := req.AmountMinor * 8 / 1000 // 0.8%
 	amountAfterFee := req.AmountMinor - feeMinor
 	amountOut := amountAfterFee * rateScaled / 100

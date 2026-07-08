@@ -52,7 +52,17 @@
       "Bash(/Applications/Docker.app/Contents/Resources/bin/docker --version)",
       "Bash(/Applications/Docker.app/Contents/Resources/bin/docker compose *)",
       "Bash(curl -s -X POST http://localhost:8080/v1/customers -H 'X-Api-Key: dev-api-key-change-in-production' -H 'Content-Type: application/json' -d '{\"full_name\":\"Teste Docker\",\"email\":\"docker@teste.ao\",\"date_of_birth\":\"1988-02-02\",\"nationality\":\"PT\",\"document_type\":\"passport\",\"document_number\":\"BB999\",\"document_expiry\":\"2031-01-01\",\"address_line\":\"Rua B 2\",\"postal_code\":\"4000-001\",\"city\":\"Porto\",\"country\":\"PT\"}')",
-      "Bash(/usr/bin/python3 -c \"import sys,json;d=json.load\\(sys.stdin\\);print\\('kyc:',d['kyc_status'],'| wallet:',d['wallet_code'][:40]\\)\")"
+      "Bash(/usr/bin/python3 -c \"import sys,json;d=json.load\\(sys.stdin\\);print\\('kyc:',d['kyc_status'],'| wallet:',d['wallet_code'][:40]\\)\")",
+      "Bash(gh auth *)",
+      "Bash(~/sdk/go/bin/gofmt -l .)",
+      "Bash(echo \"gofmt exit: $? \\(1 = limpo\\)\")",
+      "Bash(~/sdk/go/bin/gofmt -w .)",
+      "Bash(DATABASE_URL=\"postgres://futuro:futuro_dev@localhost:5432/futuro?sslmode=disable\" API_KEY=test-key ~/sdk/go/bin/go test -race ./...)",
+      "Bash(curl -fsSL -o /tmp/gh.zip https://github.com/cli/cli/releases/download/v2.63.2/gh_2.63.2_macOS_arm64.zip)",
+      "Bash(unzip -oq gh.zip)",
+      "Bash(mkdir -p ~/sdk/gh)",
+      "Bash(cp -R gh_2.63.2_macOS_arm64/* ~/sdk/gh/)",
+      "Bash(~/sdk/gh/bin/gh --version)"
     ]
   }
 }

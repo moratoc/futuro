@@ -279,4 +279,3 @@ func (h *RemittanceHandler) compensate(w http.ResponseWriter, r *http.Request) {
 	rem, _ := h.repo.GetByID(r.Context(), id)
 	JSON(w, http.StatusOK, rem)
 }
-

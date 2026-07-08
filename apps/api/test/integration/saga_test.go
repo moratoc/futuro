@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-
 func newTestDeps(t *testing.T) (
 	ledger.Service,
 	*customer.KYCService,
@@ -246,8 +245,8 @@ func TestSaga_IdempotentCollect(t *testing.T) {
 
 	onboard, _ := kycService.Onboard(ctx, customer.OnboardRequest{
 		CreateCustomerRequest: customer.CreateCustomerRequest{
-			FullName: "Ana Ferreira " + uuid.NewString()[:4],
-			Email:    "ana+" + uuid.NewString()[:8] + "@teste.ao",
+			FullName:    "Ana Ferreira " + uuid.NewString()[:4],
+			Email:       "ana+" + uuid.NewString()[:8] + "@teste.ao",
 			DateOfBirth: "1992-07-10", Nationality: "PT",
 			DocumentType: "passport", DocumentNumber: "PA000001", DocumentExpiry: "2032-01-01",
 			AddressLine: "Rua A", PostalCode: "1000-001", City: "Porto", Country: "PT",

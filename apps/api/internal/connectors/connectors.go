@@ -36,14 +36,14 @@ type CollectionConnector interface {
 // --- Payout ---
 
 type PayoutRequest struct {
-	RemittanceID    uuid.UUID
-	BeneficiaryName string
-	LookupKeyType   string
-	LookupKey       string
+	RemittanceID     uuid.UUID
+	BeneficiaryName  string
+	LookupKeyType    string
+	LookupKey        string
 	SponsorAccountID string
-	AmountMinor     int64
-	Currency        string
-	IdempotencyKey  string
+	AmountMinor      int64
+	Currency         string
+	IdempotencyKey   string
 }
 
 type PayoutStatus struct {
@@ -61,9 +61,9 @@ type PayoutConnector interface {
 // --- FX ---
 
 type QuoteRequest struct {
-	FromCurrency   string
-	ToCurrency     string
-	AmountMinor    int64
+	FromCurrency string
+	ToCurrency   string
+	AmountMinor  int64
 }
 
 type Quote struct {

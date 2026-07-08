@@ -9,9 +9,9 @@ import (
 )
 
 var (
-	ErrNotFound        = errors.New("cliente não encontrado")
-	ErrEmailDuplicate  = errors.New("email já registado")
-	ErrKYCNotApproved  = errors.New("KYC não aprovado")
+	ErrNotFound       = errors.New("cliente não encontrado")
+	ErrEmailDuplicate = errors.New("email já registado")
+	ErrKYCNotApproved = errors.New("KYC não aprovado")
 )
 
 type KYCStatus string

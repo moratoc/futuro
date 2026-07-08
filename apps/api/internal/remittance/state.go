@@ -12,14 +12,14 @@ var ErrInvalidTransition = errors.New("transição de estado inválida")
 type State string
 
 const (
-	StateInitiated        State = "initiated"
-	StateQuoted           State = "quoted"
-	StateCollected        State = "collected"
-	StateComplianceCheck  State = "compliance_check"
-	StatePaid             State = "paid"
-	StateReconciled       State = "reconciled"
-	StateFailed           State = "failed"
-	StateCompensated      State = "compensated"
+	StateInitiated       State = "initiated"
+	StateQuoted          State = "quoted"
+	StateCollected       State = "collected"
+	StateComplianceCheck State = "compliance_check"
+	StatePaid            State = "paid"
+	StateReconciled      State = "reconciled"
+	StateFailed          State = "failed"
+	StateCompensated     State = "compensated"
 )
 
 // validTransitions define as transições permitidas.

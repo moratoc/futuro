@@ -34,11 +34,11 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		DatabaseURL:  dbURL,
-		ServerPort:   port,
-		APIKey:       apiKey,
-		LogLevel:     getEnv("LOG_LEVEL", "info"),
-		OTLPEndpoint: getEnv("OTLP_ENDPOINT", ""),
+		DatabaseURL:     dbURL,
+		ServerPort:      port,
+		APIKey:          apiKey,
+		LogLevel:        getEnv("LOG_LEVEL", "info"),
+		OTLPEndpoint:    getEnv("OTLP_ENDPOINT", ""),
 		WebhookEndpoint: getEnv("WEBHOOK_ENDPOINT", ""),
 		WebhookSecret:   getEnv("WEBHOOK_SECRET", ""),
 		AMLBlockedNames: []string{

@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	ErrAccountNotFound      = errors.New("conta não encontrada")
-	ErrImbalancedTransaction = errors.New("transacção desequilibrada: soma dos lançamentos ≠ 0")
+	ErrAccountNotFound         = errors.New("conta não encontrada")
+	ErrImbalancedTransaction   = errors.New("transacção desequilibrada: soma dos lançamentos ≠ 0")
 	ErrDuplicateIdempotencyKey = errors.New("chave de idempotência já existe")
 )
 
@@ -41,13 +41,13 @@ type Account struct {
 }
 
 type Entry struct {
-	ID                   uuid.UUID
-	LedgerTransactionID  uuid.UUID
-	AccountID            uuid.UUID
-	Direction            Direction
-	AmountMinor          int64
-	Currency             string
-	CreatedAt            time.Time
+	ID                  uuid.UUID
+	LedgerTransactionID uuid.UUID
+	AccountID           uuid.UUID
+	Direction           Direction
+	AmountMinor         int64
+	Currency            string
+	CreatedAt           time.Time
 }
 
 type Transaction struct {

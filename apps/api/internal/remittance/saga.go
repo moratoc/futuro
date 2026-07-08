@@ -251,10 +251,10 @@ func (s *Saga) CheckCompliance(ctx context.Context, req ComplianceRequest) error
 		ExternalRef:   decision.Ref,
 		Status:        boolToStatus(amlErr == nil && decision.Status == "approved"),
 		RequestPayload: map[string]any{
-			"sender_name":      req.SenderName,
-			"receiver_name":    req.ReceiverName,
-			"amount_minor":     quote.AmountInMinor,
-			"currency":         quote.FromCurrency,
+			"sender_name":   req.SenderName,
+			"receiver_name": req.ReceiverName,
+			"amount_minor":  quote.AmountInMinor,
+			"currency":      quote.FromCurrency,
 		},
 		ResponsePayload: map[string]any{
 			"status": decision.Status,
