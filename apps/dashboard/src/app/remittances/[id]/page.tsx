@@ -3,8 +3,8 @@ import { StateBadge } from "@/components/StateBadge";
 import { formatMinor, type Remittance } from "@/lib/api";
 
 async function getRemittance(id: string): Promise<Remittance | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY ?? "dev-api-key-change-in-production";
+  const apiUrl = process.env.API_URL ?? "http://localhost:8080";
+  const apiKey = process.env.API_KEY ?? "dev-api-key-change-in-production";
   try {
     const res = await fetch(`${apiUrl}/v1/remittances/${id}`, {
       headers: { "X-Api-Key": apiKey },

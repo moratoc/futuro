@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 
 // Proxy para GET /v1/remittances da API Go — evita expor a API key no browser.
 export async function GET(request: Request) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY ?? "dev-api-key-change-in-production";
+  const apiUrl = process.env.API_URL ?? "http://localhost:8080";
+  const apiKey = process.env.API_KEY ?? "dev-api-key-change-in-production";
 
   const { searchParams } = new URL(request.url);
   const qs = new URLSearchParams();

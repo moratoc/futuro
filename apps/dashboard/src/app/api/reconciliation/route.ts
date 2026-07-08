@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 
 // Proxy para GET /v1/admin/reconciliation — mantém a API key no servidor.
 export async function GET() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY ?? "dev-api-key-change-in-production";
+  const apiUrl = process.env.API_URL ?? "http://localhost:8080";
+  const apiKey = process.env.API_KEY ?? "dev-api-key-change-in-production";
 
   try {
     const res = await fetch(`${apiUrl}/v1/admin/reconciliation`, {
