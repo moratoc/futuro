@@ -335,23 +335,21 @@ func (s *Saga) Pay(ctx context.Context, req PayRequest) error {
 		return fmt.Errorf("pagamento falhou — a compensar: %w", payErr)
 	}
 
-	// Lançamentos finais: débito em trânsito, crédito em despesa de payout (AOA)
-	// + crédito na receita de taxa (EUR)
-	walletCode := fmt.Sprintf("liability:wallet:customer:%s", r.CustomerID)
-	_ = walletCode // já debitada na fase Collect
+	// Lançamentos finais. Cada moeda soma zero e cada conta tem moeda única:
+	// a conversão EUR→AOA passa pelas contas de posição cambial.
 	_, err = s.ledger.Post(ctx,
 		fmt.Sprintf("pay:%s", r.ID),
 		fmt.Sprintf("Pagamento remessa %s", r.ID),
 		&r.ID,
 		[]ledger.EntryInput{
-			// Saída do trânsito EUR (valor líquido = in - fee)
+			// Perna EUR: o valor líquido sai do trânsito para a posição cambial
 			{AccountCode: "asset:transit:eur", Direction: ledger.DirectionDebit, AmountMinor: quote.AmountInMinor - quote.FeeMinor, Currency: "EUR"},
-			{AccountCode: "expense:payout:aoa", Direction: ledger.DirectionCredit, AmountMinor: quote.AmountInMinor - quote.FeeMinor, Currency: "EUR"},
+			{AccountCode: "fx:position:eur", Direction: ledger.DirectionCredit, AmountMinor: quote.AmountInMinor - quote.FeeMinor, Currency: "EUR"},
 			// Taxa FUTURO
 			{AccountCode: "asset:transit:eur", Direction: ledger.DirectionDebit, AmountMinor: quote.FeeMinor, Currency: "EUR"},
 			{AccountCode: "revenue:fee:eur", Direction: ledger.DirectionCredit, AmountMinor: quote.FeeMinor, Currency: "EUR"},
-			// Posição AOA com patrocinador
-			{AccountCode: "expense:payout:aoa", Direction: ledger.DirectionDebit, AmountMinor: quote.AmountOutMinor, Currency: "AOA"},
+			// Perna AOA: a posição cambial entrega kwanzas devidos ao patrocinador
+			{AccountCode: "fx:position:aoa", Direction: ledger.DirectionDebit, AmountMinor: quote.AmountOutMinor, Currency: "AOA"},
 			{AccountCode: "liability:float:sponsor:aoa", Direction: ledger.DirectionCredit, AmountMinor: quote.AmountOutMinor, Currency: "AOA"},
 		},
 	)
