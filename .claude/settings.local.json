@@ -64,7 +64,10 @@
       "Bash(cp -R gh_2.63.2_macOS_arm64/* ~/sdk/gh/)",
       "Bash(~/sdk/gh/bin/gh --version)",
       "Bash(DATABASE_URL=\"postgres://futuro:futuro_dev@localhost:5432/futuro?sslmode=disable\" ~/sdk/go/bin/go test -race -run TestLedgerIdempotency_Concurrent -v ./test/integration/)",
-      "Bash(DATABASE_URL=\"postgres://futuro:futuro_dev@localhost:5432/futuro?sslmode=disable\" ~/sdk/go/bin/go test -race -run TestLedgerIdempotency_Concurrent -v -count=3 ./test/integration/)"
+      "Bash(DATABASE_URL=\"postgres://futuro:futuro_dev@localhost:5432/futuro?sslmode=disable\" ~/sdk/go/bin/go test -race -run TestLedgerIdempotency_Concurrent -v -count=3 ./test/integration/)",
+      "Bash(~/sdk/gh/bin/gh auth *)",
+      "Read(//Users/moratocustodio/.config/**)",
+      "Read(//Users/moratocustodio/.config/gh/**)"
     ]
   }
 }
