@@ -1,0 +1,29 @@
+# Configuração Fly.io — API FUTURO (ambiente demo)
+app = "futuro-api-demo"
+primary_region = "mad" # Madrid: latência baixa para Lisboa
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SERVER_PORT = "8080"
+  LOG_LEVEL = "info"
+  # DATABASE_URL e API_KEY vão por secrets: fly secrets set ...
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
