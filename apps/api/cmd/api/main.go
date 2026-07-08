@@ -14,9 +14,11 @@ import (
 	"github.com/pressly/goose/v3"
 
 	futuroapi "github.com/futuro-remit/futuro/internal/api"
+	"github.com/futuro-remit/futuro/internal/connectors"
 	"github.com/futuro-remit/futuro/internal/connectors/mock"
 	"github.com/futuro-remit/futuro/internal/customer"
 	"github.com/futuro-remit/futuro/internal/ledger"
+	"github.com/futuro-remit/futuro/internal/platform/circuit"
 	"github.com/futuro-remit/futuro/internal/platform/config"
 	"github.com/futuro-remit/futuro/internal/platform/db"
 	"github.com/futuro-remit/futuro/internal/platform/limits"
@@ -62,9 +64,14 @@ func main() {
 	ledgerSvc := ledger.NewPostgresService(pool)
 	customerSvc := customer.NewPostgresService(pool)
 
-	collectionMock := &mock.CollectionMock{}
-	payoutMock := &mock.PayoutMock{}
-	fxMock := &mock.FxMock{}
+	// Conectores mock envolvidos em circuit breakers: 5 falhas consecutivas
+	// abrem o circuito por 30 s; cada chamada tem timeout de 10 s.
+	collectionConn := connectors.NewCollectionWithBreaker(&mock.CollectionMock{},
+		circuit.New("collection", 5, 30*time.Second, 10*time.Second))
+	payoutConn := connectors.NewPayoutWithBreaker(&mock.PayoutMock{},
+		circuit.New("payout", 5, 30*time.Second, 10*time.Second))
+	fxConn := connectors.NewFxWithBreaker(&mock.FxMock{},
+		circuit.New("fx", 5, 30*time.Second, 5*time.Second))
 	kycMock := &mock.KYCMock{}
 	amlMock := &mock.AMLMock{BlockedNames: cfg.AMLBlockedNames}
 
@@ -80,7 +87,7 @@ func main() {
 
 	remittanceRepo := remittance.NewPostgresRepository(pool)
 	saga := remittance.NewSaga(remittanceRepo, pool, ledgerSvc, limitsChecker, outboxStore,
-		collectionMock, payoutMock, fxMock, amlMock)
+		collectionConn, payoutConn, fxConn, amlMock)
 
 	// --- Handlers ---
 
