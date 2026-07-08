@@ -17,6 +17,7 @@ RUN apk add --no-cache ca-certificates tzdata
 WORKDIR /app
 
 COPY --from=builder /futuro-api .
+COPY migrations ./migrations
 
 EXPOSE 8080
 
