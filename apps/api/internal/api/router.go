@@ -33,6 +33,7 @@ func NewRouter(
 	})
 
 	r.Route("/v1", func(r chi.Router) {
+		r.Use(apimiddleware.RateLimit(300)) // 300 pedidos/min por IP
 		r.Use(apimiddleware.APIKey(apiKey))
 
 		r.Mount("/customers", customers.Routes())

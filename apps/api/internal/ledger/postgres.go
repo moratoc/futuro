@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -51,6 +52,19 @@ func (s *postgresService) Post(ctx context.Context, idempotencyKey, description 
 		txID, idempotencyKey, remittanceID, description,
 	)
 	if err != nil {
+		// Corrida: outra goroutine/processo inseriu a mesma chave entre o SELECT
+		// e este INSERT. Trata como reenvio idempotente — devolve a original.
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			_ = tx.Rollback(ctx)
+			var winnerID uuid.UUID
+			if scanErr := s.db.QueryRow(ctx,
+				`SELECT id FROM ledger_transaction WHERE idempotency_key = $1`,
+				idempotencyKey,
+			).Scan(&winnerID); scanErr == nil {
+				return s.getTransactionByID(ctx, winnerID)
+			}
+		}
 		return nil, fmt.Errorf("falha ao criar ledger_transaction: %w", err)
 	}
 

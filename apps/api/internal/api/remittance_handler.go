@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/futuro-remit/futuro/internal/customer"
+	"github.com/futuro-remit/futuro/internal/platform/limits"
 	"github.com/futuro-remit/futuro/internal/remittance"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -52,6 +53,15 @@ func (h *RemittanceHandler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.AmountMinor <= 0 {
+		Error(w, http.StatusBadRequest, "amount_minor tem de ser positivo")
+		return
+	}
+	if req.Currency != "EUR" {
+		Error(w, http.StatusBadRequest, "moeda não suportada no corredor actual (só EUR)")
+		return
+	}
+
 	customerID, err := uuid.Parse(req.CustomerID)
 	if err != nil {
 		Error(w, http.StatusBadRequest, "customer_id inválido")
@@ -86,6 +96,10 @@ func (h *RemittanceHandler) create(w http.ResponseWriter, r *http.Request) {
 		Currency:       req.Currency,
 	})
 	if err != nil {
+		if errors.Is(err, limits.ErrLimitExceeded) {
+			Error(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		Error(w, http.StatusInternalServerError, err.Error())
 		return
 	}

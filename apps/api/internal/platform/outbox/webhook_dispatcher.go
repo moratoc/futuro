@@ -3,6 +3,9 @@ package outbox
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -49,7 +52,11 @@ func (d *WebhookDispatcher) Dispatch(ctx context.Context, event *Event) error {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if d.secret != "" {
-		req.Header.Set("X-Futuro-Signature", d.secret) // substituir por HMAC-SHA256 em produção
+		// HMAC-SHA256 do corpo — o receptor recalcula com o segredo partilhado
+		// e compara em tempo constante para autenticar a origem.
+		mac := hmac.New(sha256.New, []byte(d.secret))
+		mac.Write(body)
+		req.Header.Set("X-Futuro-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
 	}
 
 	resp, err := d.client.Do(req)
