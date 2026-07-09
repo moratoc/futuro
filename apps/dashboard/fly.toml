@@ -1,6 +1,6 @@
 # Configuração Fly.io — Dashboard FUTURO (ambiente demo)
 app = "futuro-dashboard-demo"
-primary_region = "mad"
+primary_region = "cdg" # Paris: mais próxima de Lisboa
 
 [build]
   dockerfile = "Dockerfile"
