@@ -1,6 +1,6 @@
 # Configuração Fly.io — API FUTURO (ambiente demo)
 app = "futuro-api-demo"
-primary_region = "mad" # Madrid: latência baixa para Lisboa
+primary_region = "cdg" # Paris: mais próxima de Lisboa
 
 [build]
   dockerfile = "Dockerfile"
