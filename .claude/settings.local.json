@@ -74,7 +74,15 @@
       "Bash(git checkout *)",
       "Bash(DATABASE_URL=\"postgres://futuro:futuro_dev@localhost:5432/futuro?sslmode=disable\" ~/sdk/go/bin/go test -race ./...)",
       "Bash(~/sdk/go/bin/gofmt -w internal/platform/circuit/circuit.go)",
-      "Bash(echo \"fmt limpo: $?\")"
+      "Bash(echo \"fmt limpo: $?\")",
+      "Bash(~/sdk/fly/bin/flyctl auth *)",
+      "Bash(ls ~/.fly/ 2>/dev/null; echo \"---\"; ~/sdk/fly/bin/flyctl auth login 2>&1 | head -5)",
+      "Bash(curl -sf https://futuro-dashboard-demo.fly.dev/)",
+      "Bash(curl -s -o /dev/null -w \"dashboard público: %{http_code}\\\\n\" https://futuro-dashboard-demo.fly.dev/)",
+      "Bash(curl -s -o /dev/null -w \"dashboard: %{http_code}\\\\n\" https://futuro-dashboard-demo.fly.dev/)",
+      "Bash(curl -s https://futuro-dashboard-demo.fly.dev/api/remittances)",
+      "Bash(curl -sf -o /dev/null https://futuro-dashboard-demo.fly.dev/)",
+      "Bash(/usr/bin/python3 -c \"import sys,json;print\\('remessas no dashboard público:',json.load\\(sys.stdin\\)['total']\\)\")"
     ]
   }
 }
