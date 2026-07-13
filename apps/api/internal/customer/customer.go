@@ -86,6 +86,7 @@ type CreateBeneficiaryRequest struct {
 type Service interface {
 	Create(ctx context.Context, req CreateCustomerRequest) (*Customer, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*Customer, error)
+	List(ctx context.Context, limit, offset int) ([]*Customer, error)
 	UpdateKYCStatus(ctx context.Context, id uuid.UUID, status KYCStatus, kycRef string) error
 	CreateBeneficiary(ctx context.Context, req CreateBeneficiaryRequest) (*Beneficiary, error)
 	GetBeneficiary(ctx context.Context, id uuid.UUID) (*Beneficiary, error)

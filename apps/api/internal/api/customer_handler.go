@@ -21,6 +21,7 @@ func NewCustomerHandler(kyc *customer.KYCService, svc customer.Service) *Custome
 func (h *CustomerHandler) Routes() chi.Router {
 	r := chi.NewRouter()
 	r.Post("/", h.create)
+	r.Get("/", h.list)
 	r.Get("/{id}", h.get)
 	r.Post("/{id}/beneficiaries", h.createBeneficiary)
 	r.Get("/{id}/beneficiaries", h.listBeneficiaries)
@@ -82,6 +83,19 @@ func (h *CustomerHandler) create(w http.ResponseWriter, r *http.Request) {
 		"wallet_code":  result.WalletCode,
 		"created_at":   result.Customer.CreatedAt,
 	})
+}
+
+func (h *CustomerHandler) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset := parsePagination(r)
+	list, err := h.svc.List(r.Context(), limit, offset)
+	if err != nil {
+		Error(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if list == nil {
+		list = []*customer.Customer{}
+	}
+	JSON(w, http.StatusOK, map[string]any{"data": list})
 }
 
 func (h *CustomerHandler) get(w http.ResponseWriter, r *http.Request) {

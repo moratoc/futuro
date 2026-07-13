@@ -15,6 +15,7 @@ type Config struct {
 	AMLBlockedNames []string
 	WebhookEndpoint string
 	WebhookSecret   string
+	DemoMode        bool
 }
 
 func Load() (*Config, error) {
@@ -41,6 +42,7 @@ func Load() (*Config, error) {
 		OTLPEndpoint:    getEnv("OTLP_ENDPOINT", ""),
 		WebhookEndpoint: getEnv("WEBHOOK_ENDPOINT", ""),
 		WebhookSecret:   getEnv("WEBHOOK_SECRET", ""),
+		DemoMode:        getEnv("DEMO_MODE", "false") == "true",
 		AMLBlockedNames: []string{
 			// Lista seed de nomes bloqueados para o stub AML
 			"JOHN SANCTIONS DOE",

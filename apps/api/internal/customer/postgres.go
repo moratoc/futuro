@@ -86,6 +86,32 @@ func (s *postgresService) GetByID(ctx context.Context, id uuid.UUID) (*Customer,
 	return &c, nil
 }
 
+func (s *postgresService) List(ctx context.Context, limit, offset int) ([]*Customer, error) {
+	rows, err := s.db.Query(ctx,
+		`SELECT id, full_name, COALESCE(email,''), COALESCE(phone,''), date_of_birth::text,
+		        nationality, kyc_status, kyc_verified_at, created_at, updated_at
+		 FROM customer ORDER BY created_at DESC LIMIT $1 OFFSET $2`,
+		limit, offset,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var results []*Customer
+	for rows.Next() {
+		var c Customer
+		var status string
+		if err := rows.Scan(&c.ID, &c.FullName, &c.Email, &c.Phone, &c.DateOfBirth,
+			&c.Nationality, &status, &c.KYCVerifiedAt, &c.CreatedAt, &c.UpdatedAt); err != nil {
+			return nil, err
+		}
+		c.KYCStatus = KYCStatus(status)
+		results = append(results, &c)
+	}
+	return results, nil
+}
+
 func (s *postgresService) UpdateKYCStatus(ctx context.Context, id uuid.UUID, status KYCStatus, _ string) error {
 	var verifiedAt *time.Time
 	if status == KYCApproved {
