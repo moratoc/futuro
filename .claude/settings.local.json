@@ -82,7 +82,20 @@
       "Bash(curl -s -o /dev/null -w \"dashboard: %{http_code}\\\\n\" https://futuro-dashboard-demo.fly.dev/)",
       "Bash(curl -s https://futuro-dashboard-demo.fly.dev/api/remittances)",
       "Bash(curl -sf -o /dev/null https://futuro-dashboard-demo.fly.dev/)",
-      "Bash(/usr/bin/python3 -c \"import sys,json;print\\('remessas no dashboard público:',json.load\\(sys.stdin\\)['total']\\)\")"
+      "Bash(/usr/bin/python3 -c \"import sys,json;print\\('remessas no dashboard público:',json.load\\(sys.stdin\\)['total']\\)\")",
+      "Bash(DATABASE_URL=\"postgres://futuro:futuro_dev@localhost:5432/futuro?sslmode=disable\" API_KEY=dev-key SERVER_PORT=8080 DEMO_MODE=true ~/sdk/go/bin/go run ./cmd/api)",
+      "Bash(curl -s -X POST http://localhost:8080/v1/admin/demo/reset -H \"X-Api-Key: dev-key\")",
+      "Bash(curl -s http://localhost:8080/v1/admin/metrics -H \"X-Api-Key: dev-key\")",
+      "Bash(curl -s \"http://localhost:8080/v1/customers?limit=5\" -H \"X-Api-Key: dev-key\")",
+      "Bash(/usr/bin/python3 -c \"import sys,json;[print\\(c['full_name'],c['kyc_status']\\) for c in json.load\\(sys.stdin\\)['data']]\")",
+      "Bash(/usr/bin/python3 -c \"import sys,json;r=json.load\\(sys.stdin\\);print\\('healthy:',r['healthy'],'| violações:',len\\(r['violations']\\)\\)\")",
+      "Bash(curl -sf http://localhost:3000/)",
+      "Bash(/usr/bin/python3 -c \"import sys,json;r=json.load\\(sys.stdin\\);print\\('ledger healthy:',r['healthy']\\)\")",
+      "Bash(curl -s http://localhost:3000/api/metrics)",
+      "Bash(curl -s \"http://localhost:3000/api/remittances?limit=5\")",
+      "Bash(/usr/bin/python3 -c \"import sys,json;print\\('remessas:',json.load\\(sys.stdin\\)['total']\\)\")",
+      "Bash(curl -s http://localhost:3000/api/customers)",
+      "Bash(/usr/bin/python3 -c \"import sys,json;print\\('clientes:',len\\(json.load\\(sys.stdin\\)['data']\\)\\)\")"
     ]
   }
 }

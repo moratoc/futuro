@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
+import { apiFetch } from "@/lib/server";
 
-// Proxy para GET /v1/remittances da API Go — evita expor a API key no browser.
+// Proxy para /v1/remittances da API Go — evita expor a API key no browser.
 export async function GET(request: Request) {
-  const apiUrl = process.env.API_URL ?? "http://localhost:8080";
-  const apiKey = process.env.API_KEY ?? "dev-api-key-change-in-production";
-
   const { searchParams } = new URL(request.url);
   const qs = new URLSearchParams();
   for (const key of ["state", "limit", "offset"]) {
@@ -13,17 +11,28 @@ export async function GET(request: Request) {
   }
 
   try {
-    const res = await fetch(`${apiUrl}/v1/remittances?${qs}`, {
-      headers: { "X-Api-Key": apiKey },
-      signal: AbortSignal.timeout(5000),
-      cache: "no-store",
-    });
+    const res = await apiFetch(`/v1/remittances?${qs}`);
     if (!res.ok) {
       return NextResponse.json({ data: [], total: 0 }, { status: 200 });
     }
-    const body = await res.json();
-    return NextResponse.json(body);
+    return NextResponse.json(await res.json());
   } catch {
     return NextResponse.json({ data: [], total: 0 }, { status: 200 });
+  }
+}
+
+// Criação de remessa: gera a Idempotency-Key no servidor do dashboard.
+export async function POST(request: Request) {
+  const body = await request.json();
+  try {
+    const res = await apiFetch("/v1/remittances", {
+      method: "POST",
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify(body),
+    });
+    const payload = await res.json();
+    return NextResponse.json(payload, { status: res.status });
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 502 });
   }
 }

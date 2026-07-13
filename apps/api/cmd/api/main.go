@@ -17,6 +17,7 @@ import (
 	"github.com/futuro-remit/futuro/internal/connectors"
 	"github.com/futuro-remit/futuro/internal/connectors/mock"
 	"github.com/futuro-remit/futuro/internal/customer"
+	"github.com/futuro-remit/futuro/internal/demo"
 	"github.com/futuro-remit/futuro/internal/ledger"
 	"github.com/futuro-remit/futuro/internal/platform/circuit"
 	"github.com/futuro-remit/futuro/internal/platform/config"
@@ -93,9 +94,15 @@ func main() {
 
 	reconService := reconciliation.NewService(pool)
 
+	var demoService futuroapi.DemoResetter
+	if cfg.DemoMode {
+		demoService = demo.NewService(pool, kycService, saga)
+		log.Println("DEMO_MODE activo: POST /v1/admin/demo/reset disponível")
+	}
+
 	customerHandler := futuroapi.NewCustomerHandler(kycService, customerSvc)
 	remittanceHandler := futuroapi.NewRemittanceHandler(saga, remittanceRepo, customerSvc, pool)
-	adminHandler := futuroapi.NewAdminHandler(remittanceRepo, reconService)
+	adminHandler := futuroapi.NewAdminHandler(remittanceRepo, reconService, pool, demoService)
 
 	router := futuroapi.NewRouter(cfg.APIKey, customerHandler, remittanceHandler, adminHandler)
 

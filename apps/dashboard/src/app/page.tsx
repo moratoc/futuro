@@ -1,4 +1,5 @@
 import { RemittanceTable } from "@/components/RemittanceTable";
+import { MetricsCards, DemoResetButton } from "@/components/MetricsCards";
 
 export default function Home() {
   return (
@@ -10,28 +11,20 @@ export default function Home() {
             <p className="text-sm text-gray-500 mt-1">Plataforma de remessas Portugal → Angola</p>
           </div>
           <div className="flex items-center gap-3">
+            <DemoResetButton />
             <a href="/reconciliation" className="text-sm text-blue-600 hover:underline">
               Reconciliação
             </a>
-            <span className="inline-flex items-center gap-1.5 text-xs text-green-700 bg-green-50 px-3 py-1.5 rounded-full">
-              <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
-              API online
-            </span>
+            <a
+              href="/remittances/new"
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              + Nova remessa
+            </a>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mb-8">
-          {[
-            { label: "Remessas hoje", value: "—" },
-            { label: "Volume EUR", value: "—" },
-            { label: "Taxa de sucesso", value: "—" },
-          ].map((stat) => (
-            <div key={stat.label} className="bg-white rounded-lg border border-gray-200 p-4">
-              <p className="text-xs text-gray-500 uppercase tracking-wide">{stat.label}</p>
-              <p className="text-2xl font-semibold text-gray-900 mt-1">{stat.value}</p>
-            </div>
-          ))}
-        </div>
+        <MetricsCards />
 
         <div className="bg-white rounded-lg border border-gray-200">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
